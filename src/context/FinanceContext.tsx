@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useCallback, useEffect, useState } from 'react'
+import React, { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
 import { Transaction, Category, PaymentMethod } from '../types'
 import { DEFAULT_CATEGORIES } from '../data/categories'
 import { supabase } from '../lib/supabase'
@@ -19,10 +19,19 @@ interface FinanceContextType {
 
 const FinanceContext = createContext<FinanceContextType | null>(null)
 
+// ── Migração de ícones antigos (nomes lucide → emoji) ──────
+const ICON_MIGRATION: Record<string, string> = {
+  'briefcase': '💼', 'laptop': '💻', 'trending-up': '📈', 'plus-circle': '➕',
+  'home': '🏠', 'utensils': '🍽️', 'car': '🚗', 'heart': '❤️',
+  'gamepad': '🎮', 'book': '📚', 'shopping-bag': '🛍️', 'minus-circle': '💸',
+  'tag': '🏷️', 'star': '⭐', 'music': '🎵', 'plane': '✈️',
+}
+
 // ── Mappers snake_case → camelCase ─────────────────────────
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapCategory(row: any): Category {
-  return { id: row.id, name: row.name, color: row.color, icon: row.icon, type: row.type }
+  const icon = ICON_MIGRATION[row.icon] ?? row.icon
+  return { id: row.id, name: row.name, color: row.color, icon, type: row.type }
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapTransaction(row: any): Transaction {
@@ -44,6 +53,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [categories, setCategories]     = useState<Category[]>([])
   const [loading, setLoading]           = useState(true)
+  const seedingRef = useRef(false)
 
   // Carrega dados ao logar / sair
   useEffect(() => {
@@ -51,28 +61,44 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       setTransactions([])
       setCategories([])
       setLoading(false)
+      seedingRef.current = false
       return
     }
+    let cancelled = false
     const load = async () => {
       setLoading(true)
       const [catRes, txRes] = await Promise.all([
         supabase.from('categories').select('*').eq('user_id', user.id).order('name'),
         supabase.from('transactions').select('*').eq('user_id', user.id).order('date', { ascending: false }),
       ])
+      if (cancelled) return
       let cats: Category[] = catRes.data?.map(mapCategory) ?? []
-      // Seed categorias padrão no primeiro acesso
-      if (cats.length === 0) {
+      // Seed categorias padrão no primeiro acesso (guard evita race condition do StrictMode)
+      if (cats.length === 0 && !seedingRef.current) {
+        seedingRef.current = true
         const seeds = DEFAULT_CATEGORIES.map(c => ({
           user_id: user.id, name: c.name, color: c.color, icon: c.icon, type: c.type,
         }))
         const { data } = await supabase.from('categories').insert(seeds).select()
-        cats = data?.map(mapCategory) ?? []
+        if (!cancelled) cats = data?.map(mapCategory) ?? []
       }
-      setCategories(cats)
+      if (cancelled) return
+      // Deduplicar por nome (caso haja duplicatas no banco)
+      const seen = new Set<string>()
+      const uniqueCats = cats.filter(c => { if (seen.has(c.name)) return false; seen.add(c.name); return true })
+      // Limpar duplicatas do banco silenciosamente
+      if (uniqueCats.length < cats.length) {
+        const idsToDelete = cats
+          .filter((c, idx) => cats.findIndex(x => x.name === c.name) !== idx)
+          .map(c => c.id)
+        supabase.from('categories').delete().in('id', idsToDelete).then(() => {})
+      }
+      setCategories(uniqueCats)
       setTransactions(txRes.data?.map(mapTransaction) ?? [])
       setLoading(false)
     }
     load()
+    return () => { cancelled = true }
   }, [user])
 
   const addTransaction = useCallback(async (t: Omit<Transaction, 'id' | 'createdAt'>) => {

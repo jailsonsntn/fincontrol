@@ -38,7 +38,7 @@ export default function Categories() {
     if (editCat) {
       updateCategory(editCat.id, { name: form.name.trim(), color: form.color, type: form.type, icon: editCat.icon })
     } else {
-      addCategory({ name: form.name.trim(), color: form.color, type: form.type, icon: 'tag' })
+      addCategory({ name: form.name.trim(), color: form.color, type: form.type, icon: '🏷️' })
     }
     closeModal()
   }
@@ -80,8 +80,9 @@ export default function Categories() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
+                      fontSize: 18,
                     }}>
-                      <span style={{ width: 14, height: 14, borderRadius: '50%', background: cat.color, display: 'block' }} />
+                      {cat.icon}
                     </div>
                     <span className="fw-600">{cat.name}</span>
                   </div>
