@@ -360,5 +360,6 @@ export default function TransactionForm({ transaction, cardPurchase, onSave }: T
           </div>
         </>
       )}
+    </form>
   )
 }
