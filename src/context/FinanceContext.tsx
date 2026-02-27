@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useCallback, useEffect, useState } from 'react'
-import { Transaction, Category } from '../types'
+import { Transaction, Category, PaymentMethod } from '../types'
 import { DEFAULT_CATEGORIES } from '../data/categories'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
@@ -27,14 +27,15 @@ function mapCategory(row: any): Category {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapTransaction(row: any): Transaction {
   return {
-    id:          row.id,
-    description: row.description,
-    amount:      Number(row.amount),
-    type:        row.type,
-    categoryId:  row.category_id ?? '',
-    date:        row.date,
-    notes:       row.notes ?? undefined,
-    createdAt:   row.created_at,
+    id:            row.id,
+    description:   row.description,
+    amount:        Number(row.amount),
+    type:          row.type,
+    categoryId:    row.category_id ?? '',
+    date:          row.date,
+    notes:         row.notes ?? undefined,
+    paymentMethod: (row.payment_method as PaymentMethod) ?? 'dinheiro',
+    createdAt:     row.created_at,
   }
 }
 
@@ -78,7 +79,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     if (!user) return
     const { data, error } = await supabase.from('transactions').insert({
       user_id: user.id, description: t.description, amount: t.amount,
-      type: t.type, category_id: t.categoryId || null, date: t.date, notes: t.notes ?? null,
+      type: t.type, category_id: t.categoryId || null, date: t.date,
+      notes: t.notes ?? null, payment_method: t.paymentMethod ?? 'dinheiro',
     }).select().single()
     if (!error && data) setTransactions(prev => [mapTransaction(data), ...prev])
   }, [user])
@@ -87,7 +89,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     if (!user) return
     const { data, error } = await supabase.from('transactions').update({
       description: t.description, amount: t.amount, type: t.type,
-      category_id: t.categoryId || null, date: t.date, notes: t.notes ?? null,
+      category_id: t.categoryId || null, date: t.date,
+      notes: t.notes ?? null, payment_method: t.paymentMethod ?? 'dinheiro',
     }).eq('id', id).eq('user_id', user.id).select().single()
     if (!error && data) setTransactions(prev => prev.map(tx => tx.id === id ? mapTransaction(data) : tx))
   }, [user])

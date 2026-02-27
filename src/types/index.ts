@@ -1,4 +1,5 @@
 export type TransactionType = 'income' | 'expense'
+export type PaymentMethod = 'dinheiro' | 'pix' | 'debito' | 'credito'
 
 export interface Category {
   id: string
@@ -16,6 +17,7 @@ export interface Transaction {
   categoryId: string
   date: string // ISO date string
   notes?: string
+  paymentMethod?: PaymentMethod
   createdAt: string
 }
 

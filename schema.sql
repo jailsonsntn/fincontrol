@@ -29,10 +29,12 @@ create table if not exists public.transactions (
   description text not null,
   amount      numeric(15,2) not null,
   type        text not null check (type in ('income', 'expense')),
-  category_id uuid references public.categories(id) on delete set null,
-  date        date not null,
-  notes       text,
-  created_at  timestamptz default now()
+  category_id   uuid references public.categories(id) on delete set null,
+  date          date not null,
+  notes         text,
+  payment_method text not null default 'dinheiro'
+                  check (payment_method in ('dinheiro','pix','debito','credito')),
+  created_at    timestamptz default now()
 );
 
 -- ── Cartões de crédito ─────────────────────────────────────
@@ -128,4 +130,10 @@ create trigger on_auth_user_created
 
 -- ============================================================
 -- FIM DO SCHEMA
+
+-- ── Migration: adicionar payment_method nas transações ──────
+-- Execute se a tabela já existia sem essa coluna:
+alter table public.transactions
+  add column if not exists payment_method text not null default 'dinheiro'
+    check (payment_method in ('dinheiro','pix','debito','credito'));
 -- ============================================================
