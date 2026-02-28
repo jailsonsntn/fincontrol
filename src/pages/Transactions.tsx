@@ -112,12 +112,12 @@ export default function Transactions() {
 
   return (
     <>
-      <div className="flex items-center justify-between mb-28">
+      <div className="flex items-center justify-between mb-28 page-top-row">
         <div className="page-heading" style={{ marginBottom: 0 }}>
           <h1>Transações</h1>
           <p>{filtered.length} item{filtered.length !== 1 ? 's' : ''} encontrado{filtered.length !== 1 ? 's' : ''}</p>
         </div>
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-8" style={{ flexWrap: 'wrap' }}>
           <div className="month-nav">
             <button className="btn-icon" onClick={() => setRefDate(d => subMonths(d ?? new Date(), 1))}><ChevronLeft size={16} /></button>
             <span
@@ -130,7 +130,7 @@ export default function Transactions() {
             </span>
             <button className="btn-icon" onClick={() => setRefDate(d => addMonths(d ?? new Date(), 1))}><ChevronRight size={16} /></button>
           </div>
-          <button className="btn btn-primary" onClick={openNew}>
+          <button className="btn btn-primary btn-page-action" onClick={openNew}>
             <Plus size={15} /> Novo lançamento
           </button>
         </div>
@@ -205,92 +205,119 @@ export default function Transactions() {
             )}
           </div>
         ) : (
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Descrição</th>
-                  <th>Categoria / Cartão</th>
-                  <th>Data</th>
-                  <th>Pagamento</th>
-                  <th style={{ textAlign: 'right' }}>Valor</th>
-                  <th style={{ textAlign: 'right' }}>Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((item) => {
-                  if (item.kind === 'tx') {
-                    const tx = item.tx
-                    const cat = categories.find(c => c.id === tx.categoryId)
-                    const pay = PAY_BADGE[tx.paymentMethod ?? 'dinheiro']
-                    return (
-                      <tr key={`tx-${tx.id}`}>
-                        <td>
-                          <div className="fw-600">{tx.description}</div>
-                          {tx.notes && <div className="text-muted" style={{ fontSize: 12 }}>{tx.notes}</div>}
-                        </td>
-                        <td>
-                          {cat && <><span className="cat-dot" style={{ background: cat.color }} />{cat.icon} {cat.name}</>}
-                        </td>
-                        <td className="text-muted">{tx.date.split('-').reverse().join('/')}</td>
-                        <td>
-                          <span className="badge" style={{ background: `${pay.color}18`, color: pay.color }}>
-                            {pay.label}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <span className={`fw-600 ${tx.type === 'income' ? 'text-green' : 'text-red'}`}>
-                            {tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <button className="btn-icon" onClick={() => openEditTx(tx)} title="Editar"><Pencil size={15} /></button>
-                          <button className="btn-icon" onClick={() => setDeletingId({ id: tx.id, kind: 'tx' })} title="Excluir" style={{ color: 'var(--red)' }}><Trash2 size={15} /></button>
-                        </td>
-                      </tr>
-                    )
-                  } else {
-                    const p = item.purchase
-                    const installAmt = p.totalAmount / p.installments
-                    return (
-                      <tr key={`card-${p.id}`}>
-                        <td>
-                          <div className="fw-600">{p.description}</div>
-                          {p.installments > 1 && (
-                            <div className="text-muted" style={{ fontSize: 12 }}>
-                              {p.installments}x de {formatCurrency(installAmt)}
-                            </div>
-                          )}
-                          {p.notes && <div className="text-muted" style={{ fontSize: 12 }}>{p.notes}</div>}
-                        </td>
-                        <td>
-                          <div className="flex items-center gap-4">
-                            <span style={{ width: 8, height: 8, borderRadius: '50%', background: item.cardColor, display: 'inline-block', flexShrink: 0 }} />
-                            <CreditCardIcon size={12} style={{ color: item.cardColor, flexShrink: 0 }} />
-                            <span style={{ color: item.cardColor, fontSize: 13 }}>{item.cardName}</span>
-                            {p.categoryLabel && <span className="text-muted" style={{ fontSize: 12 }}> {p.categoryLabel}</span>}
+          <>
+            {/* Tabela – desktop */}
+            <div className="table-wrapper tx-table-desktop">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Descrição</th>
+                    <th>Categoria / Cartão</th>
+                    <th>Data</th>
+                    <th>Pagamento</th>
+                    <th style={{ textAlign: 'right' }}>Valor</th>
+                    <th style={{ textAlign: 'right' }}>Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((item) => {
+                    if (item.kind === 'tx') {
+                      const tx = item.tx
+                      const cat = categories.find(c => c.id === tx.categoryId)
+                      const pay = PAY_BADGE[tx.paymentMethod ?? 'dinheiro']
+                      return (
+                        <tr key={`tx-${tx.id}`}>
+                          <td><div className="fw-600">{tx.description}</div>{tx.notes && <div className="text-muted" style={{ fontSize: 12 }}>{tx.notes}</div>}</td>
+                          <td>{cat && <><span className="cat-dot" style={{ background: cat.color }} />{cat.icon} {cat.name}</>}</td>
+                          <td className="text-muted">{tx.date.split('-').reverse().join('/')}</td>
+                          <td><span className="badge" style={{ background: `${pay.color}18`, color: pay.color }}>{pay.label}</span></td>
+                          <td style={{ textAlign: 'right' }}><span className={`fw-600 ${tx.type === 'income' ? 'text-green' : 'text-red'}`}>{tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}</span></td>
+                          <td style={{ textAlign: 'right' }}>
+                            <button className="btn-icon" onClick={() => openEditTx(tx)} title="Editar"><Pencil size={15} /></button>
+                            <button className="btn-icon" onClick={() => setDeletingId({ id: tx.id, kind: 'tx' })} title="Excluir" style={{ color: 'var(--red)' }}><Trash2 size={15} /></button>
+                          </td>
+                        </tr>
+                      )
+                    } else {
+                      const p = item.purchase
+                      const installAmt = p.totalAmount / p.installments
+                      return (
+                        <tr key={`card-${p.id}`}>
+                          <td><div className="fw-600">{p.description}</div>{p.installments > 1 && <div className="text-muted" style={{ fontSize: 12 }}>{p.installments}x de {formatCurrency(installAmt)}</div>}{p.notes && <div className="text-muted" style={{ fontSize: 12 }}>{p.notes}</div>}</td>
+                          <td><div className="flex items-center gap-4"><span style={{ width: 8, height: 8, borderRadius: '50%', background: item.cardColor, display: 'inline-block', flexShrink: 0 }} /><CreditCardIcon size={12} style={{ color: item.cardColor, flexShrink: 0 }} /><span style={{ color: item.cardColor, fontSize: 13 }}>{item.cardName}</span>{p.categoryLabel && <span className="text-muted" style={{ fontSize: 12 }}> {p.categoryLabel}</span>}</div></td>
+                          <td className="text-muted">{p.purchaseDate.split('-').reverse().join('/')}</td>
+                          <td><span className="badge" style={{ background: 'rgba(244,63,94,0.12)', color: '#fb7185' }}>{p.installments === 1 ? 'À vista' : `${p.installments}x`}</span></td>
+                          <td style={{ textAlign: 'right' }}><span className="text-red fw-600">-{formatCurrency(p.totalAmount)}</span></td>
+                          <td style={{ textAlign: 'right' }}>
+                            <button className="btn-icon" onClick={() => openEditPurchase(p)} title="Editar"><Pencil size={15} /></button>
+                            <button className="btn-icon" onClick={() => setDeletingId({ id: p.id, kind: 'card' })} title="Excluir" style={{ color: 'var(--red)' }}><Trash2 size={15} /></button>
+                          </td>
+                        </tr>
+                      )
+                    }
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Cards – mobile */}
+            <div className="tx-cards-mobile">
+              {filtered.map((item) => {
+                if (item.kind === 'tx') {
+                  const tx = item.tx
+                  const cat = categories.find(c => c.id === tx.categoryId)
+                  const pay = PAY_BADGE[tx.paymentMethod ?? 'dinheiro']
+                  return (
+                    <div key={`tx-m-${tx.id}`} className="tx-mobile-card">
+                      <div className="tx-mobile-top">
+                        <div>
+                          <div className="fw-600" style={{ fontSize: 14 }}>{tx.description}</div>
+                          {cat && <div className="text-muted" style={{ fontSize: 12, marginTop: 2 }}><span className="cat-dot" style={{ background: cat.color }} />{cat.icon} {cat.name}</div>}
+                        </div>
+                        <div className={`fw-700 ${tx.type === 'income' ? 'text-green' : 'text-red'}`} style={{ fontSize: 16, flexShrink: 0 }}>
+                          {tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
+                        </div>
+                      </div>
+                      <div className="tx-mobile-bottom">
+                        <span className="text-muted" style={{ fontSize: 12 }}>{tx.date.split('-').reverse().join('/')}</span>
+                        <span className="badge" style={{ background: `${pay.color}18`, color: pay.color, fontSize: 11 }}>{pay.label}</span>
+                        <div className="flex gap-4" style={{ marginLeft: 'auto' }}>
+                          <button className="btn-icon" onClick={() => openEditTx(tx)}><Pencil size={14} /></button>
+                          <button className="btn-icon" onClick={() => setDeletingId({ id: tx.id, kind: 'tx' })} style={{ color: 'var(--red)' }}><Trash2 size={14} /></button>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                } else {
+                  const p = item.purchase
+                  const installAmt = p.totalAmount / p.installments
+                  return (
+                    <div key={`card-m-${p.id}`} className="tx-mobile-card">
+                      <div className="tx-mobile-top">
+                        <div>
+                          <div className="fw-600" style={{ fontSize: 14 }}>{p.description}</div>
+                          <div className="flex items-center gap-4" style={{ marginTop: 2 }}>
+                            <span style={{ width: 7, height: 7, borderRadius: '50%', background: item.cardColor, display: 'inline-block' }} />
+                            <span style={{ color: item.cardColor, fontSize: 12 }}>{item.cardName}</span>
+                            {p.installments > 1 && <span className="text-muted" style={{ fontSize: 12 }}>{p.installments}x {formatCurrency(installAmt)}</span>}
                           </div>
-                        </td>
-                        <td className="text-muted">{p.purchaseDate.split('-').reverse().join('/')}</td>
-                        <td>
-                          <span className="badge" style={{ background: 'rgba(244,63,94,0.12)', color: '#fb7185' }}>
-                            {p.installments === 1 ? 'À vista' : `${p.installments}x`}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <span className="text-red fw-600">-{formatCurrency(p.totalAmount)}</span>
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <button className="btn-icon" onClick={() => openEditPurchase(p)} title="Editar"><Pencil size={15} /></button>
-                          <button className="btn-icon" onClick={() => setDeletingId({ id: p.id, kind: 'card' })} title="Excluir" style={{ color: 'var(--red)' }}><Trash2 size={15} /></button>
-                        </td>
-                      </tr>
-                    )
-                  }
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </div>
+                        <div className="text-red fw-700" style={{ fontSize: 16, flexShrink: 0 }}>-{formatCurrency(p.totalAmount)}</div>
+                      </div>
+                      <div className="tx-mobile-bottom">
+                        <span className="text-muted" style={{ fontSize: 12 }}>{p.purchaseDate.split('-').reverse().join('/')}</span>
+                        <span className="badge" style={{ background: 'rgba(244,63,94,0.12)', color: '#fb7185', fontSize: 11 }}>{p.installments === 1 ? 'À vista' : `${p.installments}x`}</span>
+                        <div className="flex gap-4" style={{ marginLeft: 'auto' }}>
+                          <button className="btn-icon" onClick={() => openEditPurchase(p)}><Pencil size={14} /></button>
+                          <button className="btn-icon" onClick={() => setDeletingId({ id: p.id, kind: 'card' })} style={{ color: 'var(--red)' }}><Trash2 size={14} /></button>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                }
+              })}
+            </div>
+          </>
         )}
       </div>
 

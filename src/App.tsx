@@ -8,7 +8,9 @@ import Transactions from './pages/Transactions'
 import Categories from './pages/Categories'
 import Reports from './pages/Reports'
 import CreditCards from './pages/CreditCards'
+import Profile from './pages/Profile'
 import Login from './pages/Login'
+import Landing from './pages/Landing'
 import { Loader2 } from 'lucide-react'
 
 function AppRoutes() {
@@ -26,7 +28,9 @@ function AppRoutes() {
     return (
       <BrowserRouter>
         <Routes>
-          <Route path="*" element={<Login />} />
+          <Route path="/" element={<Landing />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     )
@@ -39,11 +43,13 @@ function AppRoutes() {
           <Layout>
             <Routes>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/login" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/transactions" element={<Transactions />} />
               <Route path="/categories" element={<Categories />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/cards" element={<CreditCards />} />
+              <Route path="/profile" element={<Profile />} />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           </Layout>

@@ -123,18 +123,18 @@ export default function Dashboard() {
   return (
     <>
       {/* Header */}
-      <div className="flex items-center justify-between mb-28">
+      <div className="page-top-row mb-28">
         <div className="page-heading" style={{ marginBottom: 0 }}>
           <h1>Dashboard</h1>
           <p>Visão geral das suas finanças</p>
         </div>
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-8" style={{ flexWrap: 'wrap' }}>
           <div className="month-nav">
             <button className="btn-icon" onClick={() => setRefDate(d => subMonths(d, 1))}><ChevronLeft size={16} /></button>
             <span className="month-display">{monthLabel}</span>
             <button className="btn-icon" onClick={() => setRefDate(d => addMonths(d, 1))}><ChevronRight size={16} /></button>
           </div>
-          <button className="btn btn-primary" onClick={() => setTxModal(true)}>
+          <button className="btn btn-primary btn-page-action" onClick={() => setTxModal(true)}>
             <Plus size={15} /> Nova Transação
           </button>
         </div>

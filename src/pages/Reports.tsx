@@ -76,12 +76,12 @@ export default function Reports() {
 
   return (
     <>
-      <div className="flex items-center justify-between mb-28">
+      <div className="page-top-row mb-28">
         <div className="page-heading" style={{ marginBottom: 0 }}>
           <h1>Relatórios</h1>
           <p>Análise financeira por período</p>
         </div>
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-8 period-buttons">
           <span className="text-muted" style={{ fontSize: 13 }}>Período:</span>
           {(['3', '6', '12'] as Period[]).map(p => (
             <button

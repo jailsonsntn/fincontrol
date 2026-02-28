@@ -105,18 +105,18 @@ export default function Categories() {
 
   return (
     <>
-      <div className="flex items-center justify-between mb-28">
+      <div className="page-top-row mb-28">
         <div className="page-heading" style={{ marginBottom: 0 }}>
           <h1>Categorias</h1>
           <p>{categories.length} categorias cadastradas</p>
         </div>
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-8" style={{ flexWrap: 'wrap' }}>
           <select className="form-select" value={filterType} onChange={e => setFilterType(e.target.value as 'all' | 'income' | 'expense')}>
             <option value="all">Todas</option>
             <option value="income">Receitas</option>
             <option value="expense">Despesas</option>
           </select>
-          <button className="btn btn-primary" onClick={openNew}>
+          <button className="btn btn-primary btn-page-action" onClick={openNew}>
             <Plus size={15} /> Nova Categoria
           </button>
         </div>

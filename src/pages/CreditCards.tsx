@@ -101,16 +101,16 @@ export default function CreditCards() {
   return (
     <>
       {/* ── Header ── */}
-      <div className="flex items-center justify-between mb-28">
+      <div className="page-top-row mb-28">
         <div className="page-heading" style={{ marginBottom: 0 }}>
           <h1>Cartões de Crédito</h1>
           <p>{cards.length} cartão(s) cadastrado(s) · {purchases.length} compra(s)</p>
         </div>
-        <div className="flex items-center gap-8">
-          <button className="btn btn-secondary" onClick={openAddCard}>
+        <div className="flex items-center gap-8" style={{ flexWrap: 'wrap' }}>
+          <button className="btn btn-secondary btn-page-action" onClick={openAddCard}>
             <CreditCardIcon size={15} /> Novo Cartão
           </button>
-          <button className="btn btn-primary" onClick={() => openAddPurchase()}>
+          <button className="btn btn-primary btn-page-action" onClick={() => openAddPurchase()}>
             <Plus size={15} /> Nova Compra
           </button>
         </div>
