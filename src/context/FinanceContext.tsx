@@ -11,6 +11,7 @@ interface FinanceContextType {
   addTransaction: (t: Omit<Transaction, 'id' | 'createdAt'>) => Promise<void>
   updateTransaction: (id: string, t: Omit<Transaction, 'id' | 'createdAt'>) => Promise<void>
   deleteTransaction: (id: string) => Promise<void>
+  togglePaid: (id: string, paid: boolean) => Promise<void>
   addCategory: (c: Omit<Category, 'id'>) => Promise<void>
   updateCategory: (id: string, c: Omit<Category, 'id'>) => Promise<void>
   deleteCategory: (id: string) => Promise<void>
@@ -44,6 +45,7 @@ function mapTransaction(row: any): Transaction {
     date:          row.date,
     notes:         row.notes ?? undefined,
     paymentMethod: (row.payment_method as PaymentMethod) ?? 'dinheiro',
+    paid:          row.paid ?? false,
     createdAt:     row.created_at,
   }
 }
@@ -107,6 +109,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       user_id: user.id, description: t.description, amount: t.amount,
       type: t.type, category_id: t.categoryId || null, date: t.date,
       notes: t.notes ?? null, payment_method: t.paymentMethod ?? 'dinheiro',
+      paid: t.paid ?? false,
     }).select().single()
     if (!error && data) setTransactions(prev => [mapTransaction(data), ...prev])
   }, [user])
@@ -117,6 +120,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       description: t.description, amount: t.amount, type: t.type,
       category_id: t.categoryId || null, date: t.date,
       notes: t.notes ?? null, payment_method: t.paymentMethod ?? 'dinheiro',
+      paid: t.paid ?? false,
     }).eq('id', id).eq('user_id', user.id).select().single()
     if (!error && data) setTransactions(prev => prev.map(tx => tx.id === id ? mapTransaction(data) : tx))
   }, [user])
@@ -125,6 +129,17 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     if (!user) return
     const { error } = await supabase.from('transactions').delete().eq('id', id).eq('user_id', user.id)
     if (!error) setTransactions(prev => prev.filter(tx => tx.id !== id))
+  }, [user])
+
+  const togglePaid = useCallback(async (id: string, paid: boolean) => {
+    if (!user) return
+    const { data, error } = await supabase.from('transactions')
+      .update({ paid })
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .select()
+      .single()
+    if (!error && data) setTransactions(prev => prev.map(tx => tx.id === id ? mapTransaction(data) : tx))
   }, [user])
 
   const addCategory = useCallback(async (c: Omit<Category, 'id'>) => {
@@ -154,7 +169,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   return (
     <FinanceContext.Provider value={{
       transactions, categories, loading,
-      addTransaction, updateTransaction, deleteTransaction,
+      addTransaction, updateTransaction, deleteTransaction, togglePaid,
       addCategory, updateCategory, deleteCategory,
       getCategoryById,
     }}>

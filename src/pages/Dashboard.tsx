@@ -3,9 +3,10 @@ import {
   AreaChart, Area, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts'
-import { ArrowDownCircle, ArrowUpCircle, Wallet, TrendingUp, Plus, ChevronLeft, ChevronRight, CreditCard } from 'lucide-react'
+import { ArrowDownCircle, ArrowUpCircle, Wallet, TrendingUp, Plus, ChevronLeft, ChevronRight, CreditCard, Pencil, Trash2, CheckCircle2, Circle } from 'lucide-react'
 import { useFinance } from '../context/FinanceContext'
 import { useCards } from '../context/CardsContext'
+import { Transaction } from '../types'
 import { formatCurrency, getMonthKey, capitalizeFirst } from '../utils/formatters'
 import { format, addMonths, subMonths } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -13,9 +14,11 @@ import Modal from '../components/Modal'
 import TransactionForm from '../components/TransactionForm'
 
 export default function Dashboard() {
-  const { transactions, categories } = useFinance()
+  const { transactions, categories, deleteTransaction, togglePaid } = useFinance()
   const { getInstallmentsForMonth, getMonthTotal, cards, purchases } = useCards()
   const [txModal, setTxModal] = useState(false)
+  const [editTx, setEditTx] = useState<Transaction | undefined>()
+  const [deletingId, setDeletingId] = useState<string | null>(null)
   const [refDate, setRefDate] = useState(new Date())
 
   const monthKey = getMonthKey(refDate)
@@ -92,16 +95,18 @@ export default function Dashboard() {
   // ── Lançamentos recentes: manuais + parcelas do mês, ordenados por data desc ──
   const recentItems = useMemo(() => {
     type Item =
-      | { kind: 'tx'; date: string; description: string; amount: number; type: 'income' | 'expense'; categoryId: string }
+      | { kind: 'tx'; id: string; date: string; description: string; amount: number; type: 'income' | 'expense'; categoryId: string; paid?: boolean }
       | { kind: 'card'; date: string; description: string; amount: number; cardName: string; cardColor: string; installmentNumber: number; installments: number }
 
     const txItems: Item[] = transactions.slice(0, 30).map(t => ({
       kind: 'tx',
+      id: t.id,
       date: t.date,
       description: t.description,
       amount: t.amount,
       type: t.type,
       categoryId: t.categoryId,
+      paid: t.paid,
     }))
 
     const cardItems: Item[] = cardEntries.map(e => ({
@@ -134,7 +139,7 @@ export default function Dashboard() {
             <span className="month-display">{monthLabel}</span>
             <button className="btn-icon" onClick={() => setRefDate(d => addMonths(d, 1))}><ChevronRight size={16} /></button>
           </div>
-          <button className="btn btn-primary btn-page-action" onClick={() => setTxModal(true)}>
+          <button className="btn btn-primary btn-page-action" onClick={() => { setEditTx(undefined); setTxModal(true) }}>
             <Plus size={15} /> Nova Transação
           </button>
         </div>
@@ -284,8 +289,9 @@ export default function Dashboard() {
                   <th>Descrição</th>
                   <th>Categoria / Cartão</th>
                   <th>Data</th>
-                  <th>Tipo</th>
+                  <th>Status</th>
                   <th style={{ textAlign: 'right' }}>Valor</th>
+                  <th style={{ textAlign: 'right' }}>Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -293,21 +299,44 @@ export default function Dashboard() {
                   if (item.kind === 'tx') {
                     const cat = categories.find(c => c.id === item.categoryId)
                     return (
-                      <tr key={`tx-${idx}`}>
+                      <tr key={`tx-${idx}`} style={item.type === 'expense' && item.paid ? { opacity: 0.65 } : undefined}>
                         <td className="fw-600">{item.description}</td>
                         <td>
                           {cat && <><span className="cat-dot" style={{ background: cat.color }} />{cat.name}</>}
                         </td>
                         <td className="text-muted">{item.date.split('-').reverse().join('/')}</td>
                         <td>
-                          <span className={`badge badge-${item.type}`}>
-                            {item.type === 'income' ? '↑ Receita' : '↓ Despesa'}
-                          </span>
+                          {item.type === 'expense' ? (
+                            <button
+                              className="btn-icon"
+                              title={item.paid ? 'Marcar como não pago' : 'Marcar como pago'}
+                              onClick={() => togglePaid(item.id, !item.paid)}
+                              style={{
+                                display: 'flex', alignItems: 'center', gap: 4, padding: '3px 8px',
+                                borderRadius: 20, fontSize: 11, fontWeight: 600,
+                                background: item.paid ? 'rgba(16,185,129,0.12)' : 'rgba(255,255,255,0.05)',
+                                border: `1px solid ${item.paid ? '#10b981' : 'var(--border)'}`,
+                                color: item.paid ? '#10b981' : 'var(--text-muted)',
+                              }}
+                            >
+                              {item.paid
+                                ? <><CheckCircle2 size={13} /><span>Pago</span></>
+                                : <><Circle size={13} /><span>Pendente</span></>}
+                            </button>
+                          ) : (
+                            <span className={`badge badge-${item.type}`}>
+                              {item.type === 'income' ? '↑ Receita' : '↓ Despesa'}
+                            </span>
+                          )}
                         </td>
                         <td style={{ textAlign: 'right' }}>
                           <span className={item.type === 'income' ? 'text-green fw-600' : 'text-red fw-600'}>
                             {item.type === 'income' ? '+' : '-'}{formatCurrency(item.amount)}
                           </span>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button className="btn-icon" onClick={() => { setEditTx(transactions.find(t => t.id === item.id)); setTxModal(true) }} title="Editar"><Pencil size={14} /></button>
+                          <button className="btn-icon" onClick={() => setDeletingId(item.id)} title="Excluir" style={{ color: 'var(--red)' }}><Trash2 size={14} /></button>
                         </td>
                       </tr>
                     )
@@ -331,6 +360,7 @@ export default function Dashboard() {
                         <td style={{ textAlign: 'right' }}>
                           <span className="text-red fw-600">-{formatCurrency(item.amount)}</span>
                         </td>
+                        <td style={{ textAlign: 'right' }} />
                       </tr>
                     )
                   }
@@ -343,16 +373,30 @@ export default function Dashboard() {
 
       <Modal
         isOpen={txModal}
-        onClose={() => setTxModal(false)}
-        title="Nova Transação"
+        onClose={() => { setTxModal(false); setEditTx(undefined) }}
+        title={editTx ? 'Editar transação' : 'Nova Transação'}
         footer={
           <>
-            <button className="btn btn-secondary" onClick={() => setTxModal(false)}>Cancelar</button>
+            <button className="btn btn-secondary" onClick={() => { setTxModal(false); setEditTx(undefined) }}>Cancelar</button>
             <button className="btn btn-primary" type="submit" form="tx-form">Salvar</button>
           </>
         }
       >
-        <TransactionForm onSave={() => setTxModal(false)} />
+        <TransactionForm transaction={editTx} onSave={() => { setTxModal(false); setEditTx(undefined) }} />
+      </Modal>
+
+      <Modal
+        isOpen={deletingId !== null}
+        onClose={() => setDeletingId(null)}
+        title="Confirmar exclusão"
+        footer={
+          <>
+            <button className="btn btn-secondary" onClick={() => setDeletingId(null)}>Cancelar</button>
+            <button className="btn btn-danger" onClick={() => { if (deletingId) { deleteTransaction(deletingId); setDeletingId(null) } }}>Excluir</button>
+          </>
+        }
+      >
+        <p style={{ color: 'var(--text-muted)' }}>Tem certeza que deseja excluir esta transação? Esta ação não pode ser desfeita.</p>
       </Modal>
     </>
   )

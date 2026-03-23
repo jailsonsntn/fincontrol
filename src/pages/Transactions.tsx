@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Plus, Pencil, Trash2, Search, CreditCard as CreditCardIcon, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, CreditCard as CreditCardIcon, ChevronLeft, ChevronRight, CheckCircle2, Circle } from 'lucide-react'
 import { useFinance } from '../context/FinanceContext'
 import { useCards } from '../context/CardsContext'
 import { Transaction, PaymentMethod } from '../types'
@@ -22,7 +22,7 @@ type UnifiedItem =
   | { kind: 'card'; purchase: CardPurchase; cardName: string; cardColor: string; sortDate: string; sortCreated: string }
 
 export default function Transactions() {
-  const { transactions, categories, deleteTransaction } = useFinance()
+  const { transactions, categories, deleteTransaction, togglePaid } = useFinance()
   const { cards, purchases, deletePurchase } = useCards()
 
   const [search, setSearch]             = useState('')
@@ -215,6 +215,7 @@ export default function Transactions() {
                     <th>Categoria / Cartão</th>
                     <th>Data</th>
                     <th>Pagamento</th>
+                    <th>Status</th>
                     <th style={{ textAlign: 'right' }}>Valor</th>
                     <th style={{ textAlign: 'right' }}>Ações</th>
                   </tr>
@@ -226,11 +227,31 @@ export default function Transactions() {
                       const cat = categories.find(c => c.id === tx.categoryId)
                       const pay = PAY_BADGE[tx.paymentMethod ?? 'dinheiro']
                       return (
-                        <tr key={`tx-${tx.id}`}>
+                        <tr key={`tx-${tx.id}`} style={tx.type === 'expense' && tx.paid ? { opacity: 0.65 } : undefined}>
                           <td><div className="fw-600">{tx.description}</div>{tx.notes && <div className="text-muted" style={{ fontSize: 12 }}>{tx.notes}</div>}</td>
                           <td>{cat && <><span className="cat-dot" style={{ background: cat.color }} />{cat.icon} {cat.name}</>}</td>
                           <td className="text-muted">{tx.date.split('-').reverse().join('/')}</td>
                           <td><span className="badge" style={{ background: `${pay.color}18`, color: pay.color }}>{pay.label}</span></td>
+                          <td>
+                            {tx.type === 'expense' ? (
+                              <button
+                                className="btn-icon"
+                                title={tx.paid ? 'Marcar como não pago' : 'Marcar como pago'}
+                                onClick={() => togglePaid(tx.id, !tx.paid)}
+                                style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '3px 8px', borderRadius: 20,
+                                  background: tx.paid ? 'rgba(16,185,129,0.12)' : 'rgba(255,255,255,0.05)',
+                                  border: `1px solid ${tx.paid ? '#10b981' : 'var(--border)'}`,
+                                  color: tx.paid ? '#10b981' : 'var(--text-muted)', fontSize: 11, fontWeight: 600,
+                                }}
+                              >
+                                {tx.paid
+                                  ? <><CheckCircle2 size={13} /><span>Pago</span></>
+                                  : <><Circle size={13} /><span>Pendente</span></>}
+                              </button>
+                            ) : (
+                              <span className="badge badge-income" style={{ fontSize: 11 }}>↑ Receita</span>
+                            )}
+                          </td>
                           <td style={{ textAlign: 'right' }}><span className={`fw-600 ${tx.type === 'income' ? 'text-green' : 'text-red'}`}>{tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}</span></td>
                           <td style={{ textAlign: 'right' }}>
                             <button className="btn-icon" onClick={() => openEditTx(tx)} title="Editar"><Pencil size={15} /></button>
@@ -247,6 +268,7 @@ export default function Transactions() {
                           <td><div className="flex items-center gap-4"><span style={{ width: 8, height: 8, borderRadius: '50%', background: item.cardColor, display: 'inline-block', flexShrink: 0 }} /><CreditCardIcon size={12} style={{ color: item.cardColor, flexShrink: 0 }} /><span style={{ color: item.cardColor, fontSize: 13 }}>{item.cardName}</span>{p.categoryLabel && <span className="text-muted" style={{ fontSize: 12 }}> {p.categoryLabel}</span>}</div></td>
                           <td className="text-muted">{p.purchaseDate.split('-').reverse().join('/')}</td>
                           <td><span className="badge" style={{ background: 'rgba(244,63,94,0.12)', color: '#fb7185' }}>{p.installments === 1 ? 'À vista' : `${p.installments}x`}</span></td>
+                          <td><span className="badge" style={{ background: 'rgba(244,63,94,0.07)', color: '#fb7185', fontSize: 11 }}>💳 Cartão</span></td>
                           <td style={{ textAlign: 'right' }}><span className="text-red fw-600">-{formatCurrency(p.totalAmount)}</span></td>
                           <td style={{ textAlign: 'right' }}>
                             <button className="btn-icon" onClick={() => openEditPurchase(p)} title="Editar"><Pencil size={15} /></button>
@@ -268,7 +290,7 @@ export default function Transactions() {
                   const cat = categories.find(c => c.id === tx.categoryId)
                   const pay = PAY_BADGE[tx.paymentMethod ?? 'dinheiro']
                   return (
-                    <div key={`tx-m-${tx.id}`} className="tx-mobile-card">
+                    <div key={`tx-m-${tx.id}`} className="tx-mobile-card" style={tx.type === 'expense' && tx.paid ? { opacity: 0.65 } : undefined}>
                       <div className="tx-mobile-top">
                         <div>
                           <div className="fw-600" style={{ fontSize: 14 }}>{tx.description}</div>
@@ -281,6 +303,22 @@ export default function Transactions() {
                       <div className="tx-mobile-bottom">
                         <span className="text-muted" style={{ fontSize: 12 }}>{tx.date.split('-').reverse().join('/')}</span>
                         <span className="badge" style={{ background: `${pay.color}18`, color: pay.color, fontSize: 11 }}>{pay.label}</span>
+                        {tx.type === 'expense' && (
+                          <button
+                            className="btn-icon"
+                            title={tx.paid ? 'Marcar como não pago' : 'Marcar como pago'}
+                            onClick={() => togglePaid(tx.id, !tx.paid)}
+                            style={{
+                              display: 'flex', alignItems: 'center', gap: 3, padding: '2px 7px',
+                              borderRadius: 20, fontSize: 11, fontWeight: 600,
+                              background: tx.paid ? 'rgba(16,185,129,0.12)' : 'rgba(255,255,255,0.05)',
+                              border: `1px solid ${tx.paid ? '#10b981' : 'var(--border)'}`,
+                              color: tx.paid ? '#10b981' : 'var(--text-muted)',
+                            }}
+                          >
+                            {tx.paid ? <><CheckCircle2 size={12} /><span>Pago</span></> : <><Circle size={12} /><span>Pendente</span></>}
+                          </button>
+                        )}
                         <div className="flex gap-4" style={{ marginLeft: 'auto' }}>
                           <button className="btn-icon" onClick={() => openEditTx(tx)}><Pencil size={14} /></button>
                           <button className="btn-icon" onClick={() => setDeletingId({ id: tx.id, kind: 'tx' })} style={{ color: 'var(--red)' }}><Trash2 size={14} /></button>

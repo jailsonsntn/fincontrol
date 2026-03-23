@@ -18,6 +18,7 @@ export interface Transaction {
   date: string // ISO date string
   notes?: string
   paymentMethod?: PaymentMethod
+  paid?: boolean
   createdAt: string
 }
 

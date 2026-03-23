@@ -34,6 +34,7 @@ create table if not exists public.transactions (
   notes         text,
   payment_method text not null default 'dinheiro'
                   check (payment_method in ('dinheiro','pix','debito','credito')),
+  paid          boolean not null default false,
   created_at    timestamptz default now()
 );
 

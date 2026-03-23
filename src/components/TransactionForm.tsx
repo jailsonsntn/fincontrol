@@ -30,6 +30,7 @@ const emptyTx = {
   date: new Date().toISOString().split('T')[0],
   notes: '',
   paymentMethod: 'dinheiro' as PaymentMethod,
+  paid: false,
 }
 
 const emptyCard = {
@@ -77,6 +78,7 @@ export default function TransactionForm({ transaction, cardPurchase, onSave }: T
         date:          transaction.date,
         notes:         transaction.notes ?? '',
         paymentMethod: transaction.paymentMethod ?? 'dinheiro',
+        paid:          transaction.paid ?? false,
       })
     } else {
       setPayMethod('dinheiro')
@@ -125,6 +127,7 @@ export default function TransactionForm({ transaction, cardPurchase, onSave }: T
         date:          txForm.date,
         notes:         txForm.notes || undefined,
         paymentMethod: payMethod,
+        paid:          txForm.type === 'expense' ? txForm.paid : false,
       }
       if (!data.description || !data.amount || !data.categoryId || !data.date) return
       if (transaction) {
@@ -358,6 +361,35 @@ export default function TransactionForm({ transaction, cardPurchase, onSave }: T
               onChange={e => setTxForm(p => ({ ...p, notes: e.target.value }))}
             />
           </div>
+
+          {txForm.type === 'expense' && (
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  cursor: 'pointer',
+                  padding: '10px 14px',
+                  borderRadius: 10,
+                  border: `1.5px solid ${txForm.paid ? '#10b981' : 'var(--border)'}`,
+                  background: txForm.paid ? 'rgba(16,185,129,0.08)' : 'transparent',
+                  transition: 'all 0.2s',
+                  userSelect: 'none',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={txForm.paid}
+                  onChange={e => setTxForm(p => ({ ...p, paid: e.target.checked }))}
+                  style={{ width: 16, height: 16, accentColor: '#10b981', cursor: 'pointer' }}
+                />
+                <span style={{ fontSize: 14, fontWeight: 600, color: txForm.paid ? '#10b981' : 'var(--text-muted)' }}>
+                  {txForm.paid ? '✓ Marcada como paga' : 'Marcar como paga'}
+                </span>
+              </label>
+            </div>
+          )}
         </>
       )}
     </form>
